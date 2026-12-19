@@ -33,9 +33,9 @@ La aplicación arranca en `http://localhost:8080`.
 
 ## Endpoints
 
-### `GET /api/hello`
+### `GET /api/v1/greeting`
 
-Devuelve un saludo junto con la fecha y hora actuales. El controlador construye la respuesta con un `Map<String, Object>` (un `LinkedHashMap`, para conservar el orden de los campos) que Spring convierte automáticamente a JSON:
+Devuelve un saludo junto con la fecha y hora actuales. El controlador `IndexController` (mapeado en `/api/v1`) construye la respuesta con un `Map<String, Object>` (un `LinkedHashMap`, para conservar el orden de los campos) que Spring convierte automáticamente a JSON:
 
 ```json
 {
@@ -56,3 +56,5 @@ Devuelve un saludo junto con la fecha y hora actuales. El controlador construye 
 ```bash
 ./mvnw test
 ```
+
+Las pruebas de integración de los controladores (`IndexControllerTests`) arrancan el contexto completo con `@SpringBootTest` y simulan las peticiones HTTP con `MockMvc`, sin abrir un puerto real.
