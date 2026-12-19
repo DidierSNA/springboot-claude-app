@@ -1,5 +1,6 @@
 package dev.didier.course.claude.springboot.controller;
 
+import dev.didier.course.claude.springboot.model.InformacionDto;
 import dev.didier.course.claude.springboot.model.UserDto;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -60,21 +61,18 @@ public class IndexController {
     }
 
     /**
-     * Devuelve los datos de un usuario de ejemplo usando la clase {@link UserDto}
-     * en lugar de un mapa. Jackson serializa el objeto a JSON a partir de sus getters.
+     * Devuelve los datos de un usuario de ejemplo usando los records {@link InformacionDto}
+     * y {@link UserDto} en lugar de mapas. Jackson serializa cada componente del record
+     * como un campo del JSON.
      *
-     * @return mapa con el texto {@code informacion} y el objeto {@code user}, que
-     *         es el {@link UserDto} serializado
+     * @return {@link InformacionDto} con el texto {@code informacion} y el
+     *         {@link UserDto} anidado en {@code user}
      */
     @GetMapping(path = "/user-dto", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseStatus(HttpStatus.OK)
-    public Map<String, Object> userDto() {
+    public InformacionDto userDto() {
         UserDto usuario = new UserDto(1L, "Didier", "Niño", "didier@example.com",
                 "+57 300 123 4567", true, LocalDate.now(), LocalTime.now());
-
-        Map<String, Object> respuesta = new LinkedHashMap<>();
-        respuesta.put("informacion", "Información del usuario");
-        respuesta.put("user", usuario);
-        return respuesta;
+        return new InformacionDto("Información del usuario", usuario);
     }
 }
