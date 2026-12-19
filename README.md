@@ -44,6 +44,44 @@ Devuelve un saludo junto con la fecha y hora actuales. El controlador `IndexCont
 }
 ```
 
+### `GET /api/v1/user`
+
+Devuelve un texto descriptivo en `informacion` y, anidados en `user`, los datos de un usuario de ejemplo con la fecha y la hora actuales. El tipo de contenido (`produces = application/json`) y el código de respuesta (`@ResponseStatus(HttpStatus.OK)`) están declarados en las anotaciones del método y se pueden modificar allí:
+
+```json
+{
+  "informacion": "Información del usuario",
+  "user": {
+    "fecha": "2026-12-19",
+    "nombre": "Didier",
+    "apellido": "Niño",
+    "email": "didier@example.com",
+    "tiempo": "09:15:42.123456"
+  }
+}
+```
+
+### `GET /api/v1/user-dto`
+
+Igual que `/api/v1/user`, pero el objeto `user` es una instancia de `UserDto` (paquete `model`), un objeto de transferencia de datos que Jackson convierte a JSON a partir de sus getters. El campo `nombreCompleto` no es un atributo: lo produce el método `getNombreCompleto()`.
+
+```json
+{
+  "informacion": "Información del usuario",
+  "user": {
+    "id": 1,
+    "nombre": "Didier",
+    "apellido": "Niño",
+    "email": "didier@example.com",
+    "telefono": "+57 300 123 4567",
+    "activo": true,
+    "fecha": "2026-12-19",
+    "tiempo": "09:15:42.123456",
+    "nombreCompleto": "Didier Niño"
+  }
+}
+```
+
 ### Otros
 
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
