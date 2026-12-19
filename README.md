@@ -63,7 +63,7 @@ Devuelve un texto descriptivo en `informacion` y, anidados en `user`, los datos 
 
 ### `GET /api/v1/user-dto`
 
-Igual que `/api/v1/user`, pero el objeto `user` es una instancia de `UserDto` (paquete `model`), un objeto de transferencia de datos que Jackson convierte a JSON a partir de sus getters. El campo `nombreCompleto` no es un atributo: lo produce el método `getNombreCompleto()`.
+Igual que `/api/v1/user`, pero el objeto `user` es una instancia de `UserDto` (paquete `model`), un objeto de transferencia de datos inmutable definido como `record`. Jackson convierte cada componente del record en un campo del JSON. El campo `nombreCompleto` no es un componente: lo produce el método `nombreCompleto()`, anotado con `@JsonProperty`.
 
 ```json
 {
