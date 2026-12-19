@@ -34,6 +34,16 @@ La aplicación arranca en `http://localhost:8080`.
 
 ## Endpoints
 
+Todos los endpoints responden en **JSON o XML** según la cabecera `Accept` (negociación de contenido): cada uno declara `produces = { application/json, application/xml }` y el soporte de XML lo aporta la dependencia `jackson-dataformat-xml`. Sin cabecera `Accept` (o con `*/*`) responden en JSON; con cualquier otro tipo (por ejemplo `text/plain`) responden **406 Not Acceptable**.
+
+```bash
+curl http://localhost:8080/api/v1/greeting                                # JSON (por defecto)
+curl -H "Accept: application/json" http://localhost:8080/api/v1/greeting  # JSON
+curl -H "Accept: application/xml"  http://localhost:8080/api/v1/greeting  # XML
+```
+
+Los ejemplos de cada endpoint se muestran en JSON.
+
 ### `GET /api/v1/greeting`
 
 Devuelve un saludo junto con la fecha y hora actuales. El controlador `IndexController` (mapeado en `/api/v1`) construye la respuesta con un `Map<String, Object>` (un `LinkedHashMap`, para conservar el orden de los campos) que Spring convierte automáticamente a JSON:
@@ -47,7 +57,7 @@ Devuelve un saludo junto con la fecha y hora actuales. El controlador `IndexCont
 
 ### `GET /api/v1/user`
 
-Devuelve un texto descriptivo en `informacion` y, anidados en `user`, los datos de un usuario de ejemplo con la fecha y la hora actuales. El tipo de contenido (`produces = application/json`) y el código de respuesta (`@ResponseStatus(HttpStatus.OK)`) están declarados en las anotaciones del método y se pueden modificar allí:
+Devuelve un texto descriptivo en `informacion` y, anidados en `user`, los datos de un usuario de ejemplo con la fecha y la hora actuales. Los tipos de contenido (`produces`) y el código de respuesta (`@ResponseStatus(HttpStatus.OK)`) están declarados en las anotaciones del método y se pueden modificar allí:
 
 ```json
 {
@@ -87,13 +97,7 @@ Igual que `/api/v1/user`, pero la respuesta es un `InformacionDto` (record con `
 
 Devuelve la misma información que `/api/v1/user-dto`, pero el método retorna un `ResponseEntity<InformacionDto>`: el código de estado y el cuerpo se construyen en el código (`ResponseEntity.status(HttpStatus.OK).body(...)`) en lugar de declararse con `@ResponseStatus`.
 
-El formato se elige con la cabecera `Accept` (negociación de contenido). El endpoint declara `produces = { application/json, application/xml }`, y el soporte de XML lo aporta la dependencia `jackson-dataformat-xml`:
-
-```bash
-curl http://localhost:8080/api/v1/user-response-entity                                   # JSON (por defecto)
-curl -H "Accept: application/json" http://localhost:8080/api/v1/user-response-entity     # JSON
-curl -H "Accept: application/xml"  http://localhost:8080/api/v1/user-response-entity     # XML
-```
+Así se ve su respuesta en XML (`Accept: application/xml`):
 
 ```xml
 <InformacionDto>
@@ -111,8 +115,6 @@ curl -H "Accept: application/xml"  http://localhost:8080/api/v1/user-response-en
   </user>
 </InformacionDto>
 ```
-
-Cualquier otro tipo en `Accept` (por ejemplo `text/plain`) responde **406 Not Acceptable**.
 
 ### Otros
 

@@ -23,11 +23,13 @@ import org.springframework.web.bind.annotation.RestController;
 public class IndexController {
 
     /**
-     * Devuelve un saludo junto con la fecha y hora actuales.
+     * Devuelve un saludo junto con la fecha y hora actuales, en JSON o XML según la
+     * cabecera {@code Accept}.
      *
      * @return mapa con los campos {@code mensaje} y {@code fecha}
      */
-    @GetMapping("/greeting")
+    @GetMapping(path = "/greeting",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
     public Map<String, Object> greeting() {
         Map<String, Object> respuesta = new LinkedHashMap<>();
         respuesta.put("mensaje", "Hola desde Spring Boot!");
@@ -38,14 +40,16 @@ public class IndexController {
     /**
      * Devuelve los datos de un usuario de ejemplo junto con la fecha y la hora actuales.
      *
-     * <p>El tipo de contenido se define en {@code produces} y el código HTTP en
+     * <p>Los tipos de contenido admitidos (JSON y XML, elegidos según la cabecera
+     * {@code Accept}) se definen en {@code produces} y el código HTTP en
      * {@link ResponseStatus}; ambos pueden cambiarse en las anotaciones.
      *
      * @return mapa con el texto {@code informacion} y el objeto {@code user}, que
      *         contiene {@code fecha}, {@code nombre}, {@code apellido}, {@code email}
      *         y {@code tiempo}
      */
-    @GetMapping(path = "/user", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(path = "/user",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
     @ResponseStatus(HttpStatus.OK)
     public Map<String, Object> user() {
         Map<String, Object> usuario = new LinkedHashMap<>();
@@ -64,12 +68,13 @@ public class IndexController {
     /**
      * Devuelve los datos de un usuario de ejemplo usando los records {@link InformacionDto}
      * y {@link UserDto} en lugar de mapas. Jackson serializa cada componente del record
-     * como un campo del JSON.
+     * como un campo del JSON o un elemento del XML, según la cabecera {@code Accept}.
      *
      * @return {@link InformacionDto} con el texto {@code informacion} y el
      *         {@link UserDto} anidado en {@code user}
      */
-    @GetMapping(path = "/user-dto", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(path = "/user-dto",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
     @ResponseStatus(HttpStatus.OK)
     public InformacionDto userDto() {
         UserDto usuario = new UserDto(1L, "Didier", "Niño", "didier@example.com",
@@ -91,7 +96,7 @@ public class IndexController {
      * @return respuesta HTTP 200 con el {@link InformacionDto} en el cuerpo, en JSON o XML
      */
     @GetMapping(path = "/user-response-entity",
-           produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
     public ResponseEntity<InformacionDto> userResponseEntity() {
         UserDto usuario = new UserDto(1L, "Didier", "Niño", "didier@example.com",
                 "+57 300 123 4567", true, LocalDate.now(), LocalTime.now());

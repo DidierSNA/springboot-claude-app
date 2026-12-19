@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.xpath;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -62,11 +64,6 @@ class IndexControllerTests {
                 .andExpect(jsonPath("$.user.tiempo").value(matchesPattern("\\d{2}:\\d{2}:\\d{2}.*")));
     }
 
-    @Test
-    void userRechazaAcceptDistintoDeJson() throws Exception {
-        mockMvc.perform(get("/api/v1/user").accept(MediaType.APPLICATION_XML))
-                .andExpect(status().isNotAcceptable());
-    }
 
     @Test
     void userDtoDevuelveElUsuarioSerializado() throws Exception {
@@ -123,8 +120,46 @@ class IndexControllerTests {
     }
 
     @Test
-    void userResponseEntityRechazaFormatosNoAdmitidos() throws Exception {
-        mockMvc.perform(get("/api/v1/user-response-entity").accept(MediaType.TEXT_PLAIN))
+    void greetingRespondeEnXmlSiSeAceptaXml() throws Exception {
+        mockMvc.perform(get("/api/v1/greeting").accept(MediaType.APPLICATION_XML))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML))
+                .andExpect(xpath("/*/mensaje").string("Hola desde Spring Boot!"));
+    }
+
+    @Test
+    void userRespondeEnXmlSiSeAceptaXml() throws Exception {
+        mockMvc.perform(get("/api/v1/user").accept(MediaType.APPLICATION_XML))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML))
+                .andExpect(xpath("/*/informacion").string("Información del usuario"))
+                .andExpect(xpath("/*/user/nombre").string("Didier"))
+                .andExpect(xpath("/*/user/apellido").string("Niño"));
+    }
+
+    @Test
+    void userDtoRespondeEnXmlSiSeAceptaXml() throws Exception {
+        mockMvc.perform(get("/api/v1/user-dto").accept(MediaType.APPLICATION_XML))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML))
+                .andExpect(xpath("/InformacionDto/informacion").string("Información del usuario"))
+                .andExpect(xpath("/InformacionDto/user/nombreCompleto").string("Didier Niño"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/greeting", "/api/v1/user", "/api/v1/user-dto",
+            "/api/v1/user-response-entity"})
+    void todosLosEndpointsRespondenJsonPorDefecto(String ruta) throws Exception {
+        mockMvc.perform(get(ruta))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"/api/v1/greeting", "/api/v1/user", "/api/v1/user-dto",
+            "/api/v1/user-response-entity"})
+    void todosLosEndpointsRechazanTextoPlano(String ruta) throws Exception {
+        mockMvc.perform(get(ruta).accept(MediaType.TEXT_PLAIN))
                 .andExpect(status().isNotAcceptable());
     }
 }
