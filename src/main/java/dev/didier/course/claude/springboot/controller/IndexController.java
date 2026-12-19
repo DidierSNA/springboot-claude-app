@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -74,5 +75,27 @@ public class IndexController {
         UserDto usuario = new UserDto(1L, "Didier", "Niño", "didier@example.com",
                 "+57 300 123 4567", true, LocalDate.now(), LocalTime.now());
         return new InformacionDto("Información del usuario", usuario);
+    }
+
+    /**
+     * Igual que {@link #userDto()}, pero envuelve la respuesta en un {@link ResponseEntity}.
+     *
+     * <p>Con {@code ResponseEntity} el código HTTP y el cuerpo se definen en el propio código
+     * del método, por lo que no hace falta {@link ResponseStatus}.
+     *
+     * <p>El formato de la respuesta se negocia con la cabecera {@code Accept} del cliente:
+     * {@code application/json} (por defecto) o {@code application/xml}. Por eso los tipos
+     * admitidos se declaran en {@code produces} y no se fija el {@code Content-Type} en el
+     * {@code ResponseEntity}.
+     *
+     * @return respuesta HTTP 200 con el {@link InformacionDto} en el cuerpo, en JSON o XML
+     */
+    @GetMapping(path = "/user-response-entity",
+           produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+    public ResponseEntity<InformacionDto> userResponseEntity() {
+        UserDto usuario = new UserDto(1L, "Didier", "Niño", "didier@example.com",
+                "+57 300 123 4567", true, LocalDate.now(), LocalTime.now());
+        InformacionDto respuesta = new InformacionDto("Información del usuario", usuario);
+        return ResponseEntity.status(HttpStatus.OK).body(respuesta);
     }
 }

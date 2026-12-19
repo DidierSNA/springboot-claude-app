@@ -6,6 +6,7 @@ Proyecto base de Spring Boot creado como punto de partida para un curso de desar
 
 - Java 21
 - Spring Boot 4.2 (Web MVC)
+- Jackson (JSON y XML con `jackson-dataformat-xml`)
 - Springdoc OpenAPI (Swagger UI)
 - Spring Boot Actuator
 - Spring Boot DevTools
@@ -81,6 +82,37 @@ Igual que `/api/v1/user`, pero la respuesta es un `InformacionDto` (record con `
   }
 }
 ```
+
+### `GET /api/v1/user-response-entity`
+
+Devuelve la misma información que `/api/v1/user-dto`, pero el método retorna un `ResponseEntity<InformacionDto>`: el código de estado y el cuerpo se construyen en el código (`ResponseEntity.status(HttpStatus.OK).body(...)`) en lugar de declararse con `@ResponseStatus`.
+
+El formato se elige con la cabecera `Accept` (negociación de contenido). El endpoint declara `produces = { application/json, application/xml }`, y el soporte de XML lo aporta la dependencia `jackson-dataformat-xml`:
+
+```bash
+curl http://localhost:8080/api/v1/user-response-entity                                   # JSON (por defecto)
+curl -H "Accept: application/json" http://localhost:8080/api/v1/user-response-entity     # JSON
+curl -H "Accept: application/xml"  http://localhost:8080/api/v1/user-response-entity     # XML
+```
+
+```xml
+<InformacionDto>
+  <informacion>Información del usuario</informacion>
+  <user>
+    <id>1</id>
+    <nombre>Didier</nombre>
+    <apellido>Niño</apellido>
+    <email>didier@example.com</email>
+    <telefono>+57 300 123 4567</telefono>
+    <activo>true</activo>
+    <fecha>2026-12-19</fecha>
+    <tiempo>09:15:42.123456</tiempo>
+    <nombreCompleto>Didier Niño</nombreCompleto>
+  </user>
+</InformacionDto>
+```
+
+Cualquier otro tipo en `Accept` (por ejemplo `text/plain`) responde **406 Not Acceptable**.
 
 ### Otros
 

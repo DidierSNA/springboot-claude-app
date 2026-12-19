@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.xpath;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,5 +83,48 @@ class IndexControllerTests {
                 .andExpect(jsonPath("$.user.activo").value(true))
                 .andExpect(jsonPath("$.user.fecha").value(matchesPattern("\\d{4}-\\d{2}-\\d{2}")))
                 .andExpect(jsonPath("$.user.tiempo").value(matchesPattern("\\d{2}:\\d{2}:\\d{2}.*")));
+    }
+
+    @Test
+    void userResponseEntityDevuelveLaInformacionDelUsuario() throws Exception {
+        mockMvc.perform(get("/api/v1/user-response-entity"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.informacion").value("Información del usuario"))
+                .andExpect(jsonPath("$.user.id").value(1))
+                .andExpect(jsonPath("$.user.nombre").value("Didier"))
+                .andExpect(jsonPath("$.user.apellido").value("Niño"))
+                .andExpect(jsonPath("$.user.nombreCompleto").value("Didier Niño"))
+                .andExpect(jsonPath("$.user.email").value("didier@example.com"))
+                .andExpect(jsonPath("$.user.telefono").value("+57 300 123 4567"))
+                .andExpect(jsonPath("$.user.activo").value(true))
+                .andExpect(jsonPath("$.user.fecha").value(matchesPattern("\\d{4}-\\d{2}-\\d{2}")))
+                .andExpect(jsonPath("$.user.tiempo").value(matchesPattern("\\d{2}:\\d{2}:\\d{2}.*")));
+    }
+
+    @Test
+    void userResponseEntityRespondeEnJsonSiSeAceptaJson() throws Exception {
+        mockMvc.perform(get("/api/v1/user-response-entity").accept(MediaType.APPLICATION_JSON))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.informacion").value("Información del usuario"))
+                .andExpect(jsonPath("$.user.nombre").value("Didier"));
+    }
+
+    @Test
+    void userResponseEntityRespondeEnXmlSiSeAceptaXml() throws Exception {
+        mockMvc.perform(get("/api/v1/user-response-entity").accept(MediaType.APPLICATION_XML))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML))
+                .andExpect(xpath("/InformacionDto/informacion").string("Información del usuario"))
+                .andExpect(xpath("/InformacionDto/user/nombre").string("Didier"))
+                .andExpect(xpath("/InformacionDto/user/nombreCompleto").string("Didier Niño"))
+                .andExpect(xpath("/InformacionDto/user/activo").string("true"));
+    }
+
+    @Test
+    void userResponseEntityRechazaFormatosNoAdmitidos() throws Exception {
+        mockMvc.perform(get("/api/v1/user-response-entity").accept(MediaType.TEXT_PLAIN))
+                .andExpect(status().isNotAcceptable());
     }
 }
