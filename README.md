@@ -97,6 +97,38 @@ Igual que `/api/v1/user`, pero la respuesta es un `InformacionDto` (record con `
 
 Devuelve la misma información que `/api/v1/user-dto`, pero el método retorna un `ResponseEntity<InformacionDto>`: el código de estado y el cuerpo se construyen en el código (`ResponseEntity.status(HttpStatus.OK).body(...)`) en lugar de declararse con `@ResponseStatus`.
 
+La respuesta incluye además la cabecera personalizada `X-Token` con un token JWT de ejemplo en formato *Bearer*. Es un valor fijo para el curso: no se genera ni se valida. Se puede ver con `curl -i`:
+
+```bash
+curl -i http://localhost:8080/api/v1/user-response-entity
+```
+
+```
+HTTP/1.1 200
+X-Token: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxIiwibm9tYnJlIjoiRGlkaWVyIiwiZW1haWwiOiJkaWRpZXJAZXhhbXBsZS5jb20iLCJpYXQiOjE3NjYxMDI0MDB9.3iPj0s8z70-TSOObz81iR7mK_Lz8eKOJwNGpxoWpnIE
+Content-Type: application/json
+...
+```
+
+También lee las cabeceras `name` y `Authorization` de la petición (con `@RequestHeader`, ambas opcionales) y las devuelve en el objeto `cabeceras` de la respuesta. Si no se envían, sus valores son `null`:
+
+```bash
+curl -H "name: Didier" -H "Authorization: Bearer mi-token" http://localhost:8080/api/v1/user-response-entity
+```
+
+```json
+{
+  "informacion": "Información del usuario",
+  "user": { "id": 1, "nombre": "Didier", "...": "..." },
+  "cabeceras": {
+    "name": "Didier",
+    "authorization": "Bearer mi-token"
+  }
+}
+```
+
+El objeto `cabeceras` solo aparece en este endpoint: `/api/v1/user-dto` usa el mismo `InformacionDto`, pero sin cabeceras, y el campo se omite.
+
 Así se ve su respuesta en XML (`Accept: application/xml`):
 
 ```xml
@@ -113,6 +145,10 @@ Así se ve su respuesta en XML (`Accept: application/xml`):
     <tiempo>09:15:42.123456</tiempo>
     <nombreCompleto>Didier Niño</nombreCompleto>
   </user>
+  <cabeceras>
+    <name>Didier</name>
+    <authorization>Bearer mi-token</authorization>
+  </cabeceras>
 </InformacionDto>
 ```
 

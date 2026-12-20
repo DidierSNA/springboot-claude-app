@@ -1,5 +1,6 @@
 package dev.didier.course.claude.springboot.controller;
 
+import dev.didier.course.claude.springboot.model.CabecerasDto;
 import dev.didier.course.claude.springboot.model.InformacionDto;
 import dev.didier.course.claude.springboot.model.UserDto;
 import java.time.LocalDate;
@@ -7,10 +8,12 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -21,6 +24,22 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1")
 public class IndexController {
+
+    /**
+     * Nombre de la cabecera personalizada en la que {@link #userResponseEntity()} envía el
+     * token. El prefijo {@code X-} indica, por convención, que no es una cabecera estándar.
+     */
+    private static final String CABECERA_TOKEN = "X-Token";
+
+    /**
+     * Token JWT de ejemplo (firmado con HS256) que se envía en la cabecera
+     * {@value #CABECERA_TOKEN} de {@link #userResponseEntity()}. Es un valor fijo solo para el
+     * curso: no se genera ni se valida, y no debe usarse para autenticar.
+     */
+    private static final String TOKEN_JWT_EJEMPLO =
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
+            + ".eyJzdWIiOiIxIiwibm9tYnJlIjoiRGlkaWVyIiwiZW1haWwiOiJkaWRpZXJAZXhhbXBsZS5jb20iLCJpYXQiOjE3NjYxMDI0MDB9"
+            + ".3iPj0s8z70-TSOObz81iR7mK_Lz8eKOJwNGpxoWpnIE";
 
     /**
      * Devuelve un saludo junto con la fecha y hora actuales, en JSON o XML según la
@@ -93,14 +112,29 @@ public class IndexController {
      * admitidos se declaran en {@code produces} y no se fija el {@code Content-Type} en el
      * {@code ResponseEntity}.
      *
-     * @return respuesta HTTP 200 con el {@link InformacionDto} en el cuerpo, en JSON o XML
+     * <p>Además añade la cabecera personalizada {@value #CABECERA_TOKEN} con un token JWT
+     * de ejemplo en formato {@code Bearer <token>}.
+     *
+     * <p>Lee las cabeceras {@code name} y {@code Authorization} de la petición con
+     * {@link RequestHeader} y las devuelve en el objeto {@code cabeceras} de la respuesta. Ambas
+     * son opcionales: si el cliente no las envía, su valor es {@code null}.
+     *
+     * @param name          valor de la cabecera {@code name} de la petición
+     * @param authorization valor de la cabecera {@code Authorization} de la petición
+     * @return respuesta HTTP 200 con la cabecera {@value #CABECERA_TOKEN} y el
+     *         {@link InformacionDto} en el cuerpo, en JSON o XML
      */
     @GetMapping(path = "/user-response-entity",
             produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
-    public ResponseEntity<InformacionDto> userResponseEntity() {
+    public ResponseEntity<InformacionDto> userResponseEntity(
+            @RequestHeader(name = "name", required = false) String name,
+            @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         UserDto usuario = new UserDto(1L, "Didier", "Niño", "didier@example.com",
                 "+57 300 123 4567", true, LocalDate.now(), LocalTime.now());
-        InformacionDto respuesta = new InformacionDto("Información del usuario", usuario);
-        return ResponseEntity.status(HttpStatus.OK).body(respuesta);
+        CabecerasDto cabeceras = new CabecerasDto(name, authorization);
+        InformacionDto respuesta = new InformacionDto("Información del usuario", usuario, cabeceras);
+        return ResponseEntity.status(HttpStatus.OK)
+                .header(CABECERA_TOKEN, "Bearer " + TOKEN_JWT_EJEMPLO)
+                .body(respuesta);
     }
 }

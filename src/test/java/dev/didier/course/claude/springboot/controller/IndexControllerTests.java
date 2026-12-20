@@ -1,9 +1,11 @@
 package dev.didier.course.claude.springboot.controller;
 
 import static org.hamcrest.Matchers.matchesPattern;
+import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.xpath;
@@ -14,6 +16,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -161,5 +164,57 @@ class IndexControllerTests {
     void todosLosEndpointsRechazanTextoPlano(String ruta) throws Exception {
         mockMvc.perform(get(ruta).accept(MediaType.TEXT_PLAIN))
                 .andExpect(status().isNotAcceptable());
+    }
+
+    @Test
+    void userResponseEntityEnviaTokenJwtEnLaCabeceraXToken() throws Exception {
+        mockMvc.perform(get("/api/v1/user-response-entity"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("X-Token",
+                        matchesPattern("Bearer [\\w-]+\\.[\\w-]+\\.[\\w-]+")))
+                .andExpect(header().doesNotExist(HttpHeaders.AUTHORIZATION));
+    }
+
+    @Test
+    void losDemasEndpointsNoEnvianCabeceraXToken() throws Exception {
+        mockMvc.perform(get("/api/v1/user-dto"))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist("X-Token"));
+    }
+
+    @Test
+    void userResponseEntityDevuelveLasCabecerasRecibidas() throws Exception {
+        mockMvc.perform(get("/api/v1/user-response-entity")
+                        .header("name", "Didier")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-de-prueba"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cabeceras.name").value("Didier"))
+                .andExpect(jsonPath("$.cabeceras.authorization").value("Bearer token-de-prueba"));
+    }
+
+    @Test
+    void userResponseEntityDevuelveLasCabecerasRecibidasEnXml() throws Exception {
+        mockMvc.perform(get("/api/v1/user-response-entity")
+                        .accept(MediaType.APPLICATION_XML)
+                        .header("name", "Didier")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer token-de-prueba"))
+                .andExpect(status().isOk())
+                .andExpect(xpath("/InformacionDto/cabeceras/name").string("Didier"))
+                .andExpect(xpath("/InformacionDto/cabeceras/authorization").string("Bearer token-de-prueba"));
+    }
+
+    @Test
+    void userResponseEntitySinCabecerasDevuelveValoresNulos() throws Exception {
+        mockMvc.perform(get("/api/v1/user-response-entity"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cabeceras.name").value(nullValue()))
+                .andExpect(jsonPath("$.cabeceras.authorization").value(nullValue()));
+    }
+
+    @Test
+    void userDtoNoIncluyeElObjetoCabeceras() throws Exception {
+        mockMvc.perform(get("/api/v1/user-dto"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cabeceras").doesNotExist());
     }
 }
