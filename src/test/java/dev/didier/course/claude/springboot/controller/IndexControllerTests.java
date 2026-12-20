@@ -151,7 +151,7 @@ class IndexControllerTests {
 
     @ParameterizedTest
     @ValueSource(strings = {"/api/v1/greeting", "/api/v1/user", "/api/v1/user-dto",
-            "/api/v1/user-response-entity"})
+            "/api/v1/user-response-entity", "/api/v1/hello"})
     void todosLosEndpointsRespondenJsonPorDefecto(String ruta) throws Exception {
         mockMvc.perform(get(ruta))
                 .andExpect(status().isOk())
@@ -160,7 +160,7 @@ class IndexControllerTests {
 
     @ParameterizedTest
     @ValueSource(strings = {"/api/v1/greeting", "/api/v1/user", "/api/v1/user-dto",
-            "/api/v1/user-response-entity"})
+            "/api/v1/user-response-entity", "/api/v1/hello"})
     void todosLosEndpointsRechazanTextoPlano(String ruta) throws Exception {
         mockMvc.perform(get(ruta).accept(MediaType.TEXT_PLAIN))
                 .andExpect(status().isNotAcceptable());
@@ -216,5 +216,30 @@ class IndexControllerTests {
         mockMvc.perform(get("/api/v1/user-dto"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cabeceras").doesNotExist());
+    }
+
+    @Test
+    void helloSaludaPorElNombreDelQueryString() throws Exception {
+        mockMvc.perform(get("/api/v1/hello").param("name", "Didier"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.mensaje").value("¡Hola, Didier!"))
+                .andExpect(jsonPath("$.nombre").value("Didier"))
+                .andExpect(jsonPath("$.fecha").value(matchesPattern("\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*")));
+    }
+
+    @Test
+    void helloAceptaElParametroEscritoEnLaUrl() throws Exception {
+        mockMvc.perform(get("/api/v1/hello?name=Ana María"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensaje").value("¡Hola, Ana María!"));
+    }
+
+    @Test
+    void helloSinNombreSaludaAlMundo() throws Exception {
+        mockMvc.perform(get("/api/v1/hello"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.mensaje").value("¡Hola, Mundo!"))
+                .andExpect(jsonPath("$.nombre").value("Mundo"));
     }
 }

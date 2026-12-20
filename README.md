@@ -152,6 +152,22 @@ Así se ve su respuesta en XML (`Accept: application/xml`):
 </InformacionDto>
 ```
 
+### `GET /api/v1/hello?name={nombre}`
+
+Saluda por el nombre recibido en el parámetro `name` de la URL (query string), leído con `@RequestParam`. Si no se envía, usa `Mundo`. La respuesta se construye con un `Map`:
+
+```bash
+curl "http://localhost:8080/api/v1/hello?name=Didier"
+```
+
+```json
+{
+  "mensaje": "¡Hola, Didier!",
+  "nombre": "Didier",
+  "fecha": "2026-12-19T10:30:00.123456"
+}
+```
+
 ### Otros
 
 - Swagger UI: `http://localhost:8080/swagger-ui.html`

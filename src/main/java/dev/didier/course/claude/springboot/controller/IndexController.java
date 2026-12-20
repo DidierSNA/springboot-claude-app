@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -136,5 +137,24 @@ public class IndexController {
         return ResponseEntity.status(HttpStatus.OK)
                 .header(CABECERA_TOKEN, "Bearer " + TOKEN_JWT_EJEMPLO)
                 .body(respuesta);
+    }
+
+    /**
+     * Saluda por el nombre recibido en el parámetro {@code name} de la URL (query string),
+     * por ejemplo {@code /api/v1/hello?name=Didier}.
+     *
+     * <p>El parámetro es opcional: si no se envía, se usa {@code "Mundo"}.
+     *
+     * @param name nombre de la persona a saludar
+     * @return mapa con los campos {@code mensaje}, {@code nombre} y {@code fecha}
+     */
+    @GetMapping(path = "/hello",
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+    public Map<String, Object> hello(@RequestParam(defaultValue = "Mundo") String name) {
+        Map<String, Object> respuesta = new LinkedHashMap<>();
+        respuesta.put("mensaje", "¡Hola, " + name + "!");
+        respuesta.put("nombre", name);
+        respuesta.put("fecha", LocalDateTime.now());
+        return respuesta;
     }
 }
