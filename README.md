@@ -37,6 +37,27 @@ La aplicación arranca en `http://localhost:8080`.
 
 ## Endpoints
 
+### Resumen rápido
+
+Base: `http://localhost:8080/api/v1`
+
+| Método | Ruta | Qué hace | Entrada | Respuesta |
+|---|---|---|---|---|
+| `GET` | `/greeting` | Saludo fijo con la fecha y hora | — | 200 · `Map` |
+| `GET` | `/hello?name=Ana` | Saluda por el nombre del query string (por defecto `Mundo`) | Parámetro `name` | 200 · `Map` |
+| `GET` | `/user` | Usuario de ejemplo construido con mapas | — | 200 · `Map` |
+| `GET` | `/user-dto` | Mismo usuario con los records `InformacionDto` y `UserDto` | — | 200 · `InformacionDto` |
+| `GET` | `/user-response-entity` | Igual que `/user-dto`, en un `ResponseEntity`; devuelve las cabeceras recibidas y envía `X-Token` | Cabeceras `name` y `Authorization` (opcionales) | 200 · `InformacionDto` |
+| `POST` | `/productos` | Valida y devuelve un producto | `ProductoDto`: `nombre`, `precio`, `cantidad` | 201 · `ProductoDto` |
+| `POST` | `/usuarios` | Valida (incluido el NIT) y devuelve un usuario | `UserDto`: `nombre`, `apellido`, `email`, `telefono`, `nit`… | 201 · `UserDto` |
+
+Para todos:
+
+- **Formato:** JSON por defecto, o XML con `Accept: application/xml`. Los `POST` también aceptan XML en el cuerpo (`Content-Type: application/xml`).
+- **Errores:** respuesta común en español con el campo, el valor recibido y el mensaje (400, 405, 406, 415). Ver [Manejo de errores](#manejo-de-errores).
+
+### Detalle
+
 Todos los endpoints responden en **JSON o XML** según la cabecera `Accept` (negociación de contenido): cada uno declara `produces = { application/json, application/xml }` y el soporte de XML lo aporta la dependencia `jackson-dataformat-xml`. Sin cabecera `Accept` (o con `*/*`) responden en JSON; con cualquier otro tipo (por ejemplo `text/plain`) responden **406 Not Acceptable**.
 
 ```bash
@@ -266,7 +287,7 @@ Ejemplo con el NIT de la DIAN, `800197268`: la suma es 733, el residuo 7 y el d�
 | Método HTTP no admitido en la ruta | 405 | `El método 'GET' no está permitido en esta ruta. Métodos admitidos: POST` |
 | `Content-Type` no admitido | 415 | `El tipo de contenido 'text/plain' no está admitido. Tipos admitidos: application/json, application/xml` |
 
-### Otros
+## Otros recursos
 
 - Swagger UI: `http://localhost:8080/swagger-ui.html`
 - OpenAPI (JSON): `http://localhost:8080/v3/api-docs`
