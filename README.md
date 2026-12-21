@@ -7,6 +7,7 @@ Proyecto base de Spring Boot creado como punto de partida para un curso de desar
 - Java 21
 - Spring Boot 4.2 (Web MVC)
 - Jackson (JSON y XML con `jackson-dataformat-xml`)
+- Jakarta Bean Validation (`spring-boot-starter-validation`)
 - Springdoc OpenAPI (Swagger UI)
 - Spring Boot Actuator
 - Spring Boot DevTools
@@ -21,7 +22,8 @@ src/main/java/dev/didier/course/claude/springboot/
 ├── model/             # Modelos y DTOs de la API
 ├── service/           # Lógica de negocio
 ├── repository/        # Acceso a datos
-└── entity/            # Entidades persistentes
+├── entity/            # Entidades persistentes
+└── exception/         # Manejo global de excepciones
 ```
 
 ## Ejecutar
@@ -167,6 +169,62 @@ curl "http://localhost:8080/api/v1/hello?name=Didier"
   "fecha": "2026-12-19T10:30:00.123456"
 }
 ```
+
+### `POST /api/v1/productos`
+
+Recibe un producto en el cuerpo de la petición (`@RequestBody`), lo convierte en un `ProductoDto` (record con `nombre`, `precio` y `cantidad`) y lo devuelve en un `ResponseEntity` con el código **201 Created**. Acepta y responde JSON o XML según las cabeceras `Content-Type` y `Accept`:
+
+```bash
+curl -X POST http://localhost:8080/api/v1/productos \
+     -H "Content-Type: application/json" \
+     -d '{"nombre": "Teclado", "precio": 149900.50, "cantidad": 3}'
+```
+
+```json
+{
+  "nombre": "Teclado",
+  "precio": 149900.50,
+  "cantidad": 3
+}
+```
+
+El producto se valida con Jakarta Bean Validation (`@Valid` en el parámetro y anotaciones en el record `ProductoDto`):
+
+| Campo | Reglas |
+|---|---|
+| `nombre` | Obligatorio, no vacío, máximo 100 caracteres |
+| `precio` | Obligatorio, mayor que 0, hasta 10 dígitos enteros y 2 decimales |
+| `cantidad` | Obligatoria, número entero entre 1 y 10 000 |
+
+Si los datos no son válidos, responde **400 Bad Request** con el detalle de cada error: el campo, el valor recibido y el mensaje. Por ejemplo, con `{"nombre": "", "precio": -5, "cantidad": 0}`:
+
+```json
+{
+  "fecha": "2026-12-21T09:49:00.936913",
+  "estado": 400,
+  "error": "Los datos enviados no son válidos",
+  "ruta": "/api/v1/productos",
+  "errores": [
+    { "campo": "cantidad", "valorRecibido": 0,  "mensaje": "La cantidad debe ser como mínimo 1" },
+    { "campo": "nombre",   "valorRecibido": "", "mensaje": "El nombre es obligatorio" },
+    { "campo": "precio",   "valorRecibido": -5, "mensaje": "El precio debe ser mayor que 0" }
+  ]
+}
+```
+
+Si un campo trae un valor de otro tipo, el mensaje indica qué tipo se esperaba y qué se recibió, por ejemplo `"El campo 'precio' debe ser de tipo número decimal, pero se recibió 'abc'"`. Los decimales en campos enteros (`"cantidad": 3.5`) también se rechazan, gracias a `spring.jackson.deserialization.accept-float-as-int=false` en `application.properties`.
+
+## Manejo de errores
+
+`GlobalExceptionHandler` (paquete `exception`) es un `@RestControllerAdvice` que extiende `ResponseEntityExceptionHandler` y aplica a todos los controladores. Todas las respuestas de error tienen el formato anterior (`fecha`, `estado`, `error`, `ruta` y `errores`), con mensajes en español:
+
+| Situación | Código | Ejemplo de mensaje |
+|---|---|---|
+| Datos que no cumplen las validaciones | 400 | `El precio debe ser mayor que 0` |
+| Campo con un valor de otro tipo | 400 | `El campo 'cantidad' debe ser de tipo número entero, pero se recibió 'tres'` |
+| Cuerpo vacío o mal formado | 400 | `Revisa que el cuerpo sea un JSON o XML válido` |
+| Método HTTP no admitido en la ruta | 405 | `El método 'GET' no está permitido en esta ruta. Métodos admitidos: POST` |
+| `Content-Type` no admitido | 415 | `El tipo de contenido 'text/plain' no está admitido. Tipos admitidos: application/json, application/xml` |
 
 ### Otros
 

@@ -29,6 +29,7 @@ Paquete raíz: `dev.didier.course.claude.springboot`. Arquitectura en capas; cad
 - `service/` — lógica de negocio
 - `repository/` — acceso a datos
 - `entity/` — entidades persistentes
+- `exception/` — manejo global de excepciones (`GlobalExceptionHandler`, un `@RestControllerAdvice` que devuelve los errores en un formato común en español)
 
 `service`, `repository` y `entity` están vacíos por ahora; no hay base de datos configurada (no hay dependencia JPA en `pom.xml`).
 

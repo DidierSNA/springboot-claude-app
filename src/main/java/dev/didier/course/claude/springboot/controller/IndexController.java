@@ -2,7 +2,9 @@ package dev.didier.course.claude.springboot.controller;
 
 import dev.didier.course.claude.springboot.model.CabecerasDto;
 import dev.didier.course.claude.springboot.model.InformacionDto;
+import dev.didier.course.claude.springboot.model.ProductoDto;
 import dev.didier.course.claude.springboot.model.UserDto;
+import jakarta.validation.Valid;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
@@ -13,6 +15,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -156,5 +160,27 @@ public class IndexController {
         respuesta.put("nombre", name);
         respuesta.put("fecha", LocalDateTime.now());
         return respuesta;
+    }
+
+    /**
+     * Recibe un producto en el cuerpo de la petición y lo devuelve en la respuesta.
+     *
+     * <p>{@link RequestBody} le indica a Spring que convierta el cuerpo de la petición (JSON o
+     * XML, según la cabecera {@code Content-Type}) en un {@link ProductoDto}. La respuesta se
+     * envía con el código {@code 201 Created}, el habitual cuando un {@code POST} crea un
+     * recurso.
+     *
+     * <p>{@link Valid} hace que Spring compruebe las reglas de validación de
+     * {@link ProductoDto} antes de ejecutar el método. Si alguna falla, el método no se ejecuta
+     * y {@code GlobalExceptionHandler} responde {@code 400 Bad Request} con el detalle.
+     *
+     * @param producto producto recibido, con {@code nombre}, {@code precio} y {@code cantidad}
+     * @return respuesta HTTP 201 con el producto recibido en el cuerpo, en JSON o XML
+     */
+    @PostMapping(path = "/productos",
+            consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE},
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+    public ResponseEntity<ProductoDto> handlePost(@Valid @RequestBody ProductoDto producto) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(producto);
     }
 }

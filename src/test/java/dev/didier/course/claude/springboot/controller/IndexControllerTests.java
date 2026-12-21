@@ -242,4 +242,175 @@ class IndexControllerTests {
                 .andExpect(jsonPath("$.mensaje").value("¡Hola, Mundo!"))
                 .andExpect(jsonPath("$.nombre").value("Mundo"));
     }
+
+    @Test
+    void handlePostDevuelveElProductoRecibido() throws Exception {
+        String producto = """
+                {"nombre": "Teclado", "precio": 149900.50, "cantidad": 3}
+                """;
+
+        mockMvc.perform(post("/api/v1/productos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(producto))
+                .andExpect(status().isCreated())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.nombre").value("Teclado"))
+                .andExpect(jsonPath("$.precio").value(149900.50))
+                .andExpect(jsonPath("$.cantidad").value(3));
+    }
+
+    @Test
+    void handlePostAceptaYDevuelveXml() throws Exception {
+        String producto = """
+                <ProductoDto>
+                  <nombre>Mouse</nombre>
+                  <precio>59900</precio>
+                  <cantidad>10</cantidad>
+                </ProductoDto>
+                """;
+
+        mockMvc.perform(post("/api/v1/productos")
+                        .contentType(MediaType.APPLICATION_XML)
+                        .accept(MediaType.APPLICATION_XML)
+                        .content(producto))
+                .andExpect(status().isCreated())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_XML))
+                .andExpect(xpath("/ProductoDto/nombre").string("Mouse"))
+                .andExpect(xpath("/ProductoDto/precio").string("59900"))
+                .andExpect(xpath("/ProductoDto/cantidad").string("10"));
+    }
+
+    @Test
+    void handlePostRechazaJsonMalFormado() throws Exception {
+        mockMvc.perform(post("/api/v1/productos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\": \"Teclado\", "))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.estado").value(400))
+                .andExpect(jsonPath("$.error").value("El cuerpo de la petición está vacío o mal formado"))
+                .andExpect(jsonPath("$.ruta").value("/api/v1/productos"));
+    }
+
+    @Test
+    void handlePostRechazaTiposDeContenidoNoAdmitidos() throws Exception {
+        mockMvc.perform(post("/api/v1/productos")
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content("Teclado"))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath("$.error").value("Tipo de contenido no admitido"))
+                .andExpect(jsonPath("$.errores[0].mensaje").value(
+                        "El tipo de contenido 'text/plain' no está admitido. "
+                                + "Tipos admitidos: application/json, application/xml"));
+    }
+
+    @Test
+    void productosNoAceptaGet() throws Exception {
+        mockMvc.perform(get("/api/v1/productos"))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string(HttpHeaders.ALLOW, "POST"))
+                .andExpect(jsonPath("$.error").value("Método no permitido"))
+                .andExpect(jsonPath("$.errores[0].mensaje").value(
+                        "El método 'GET' no está permitido en esta ruta. Métodos admitidos: POST"));
+    }
+
+    @Test
+    void handlePostRechazaValoresQueNoCumplenLasValidaciones() throws Exception {
+        String producto = """
+                {"nombre": "", "precio": -5, "cantidad": 0}
+                """;
+
+        mockMvc.perform(post("/api/v1/productos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(producto))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.estado").value(400))
+                .andExpect(jsonPath("$.error").value("Los datos enviados no son válidos"))
+                .andExpect(jsonPath("$.ruta").value("/api/v1/productos"))
+                .andExpect(jsonPath("$.errores.length()").value(3))
+                .andExpect(jsonPath("$.errores[0].campo").value("cantidad"))
+                .andExpect(jsonPath("$.errores[0].valorRecibido").value(0))
+                .andExpect(jsonPath("$.errores[0].mensaje").value("La cantidad debe ser como mínimo 1"))
+                .andExpect(jsonPath("$.errores[1].campo").value("nombre"))
+                .andExpect(jsonPath("$.errores[1].valorRecibido").value(""))
+                .andExpect(jsonPath("$.errores[1].mensaje").value("El nombre es obligatorio"))
+                .andExpect(jsonPath("$.errores[2].campo").value("precio"))
+                .andExpect(jsonPath("$.errores[2].valorRecibido").value(-5))
+                .andExpect(jsonPath("$.errores[2].mensaje").value("El precio debe ser mayor que 0"));
+    }
+
+    @Test
+    void handlePostRechazaCamposFaltantes() throws Exception {
+        mockMvc.perform(post("/api/v1/productos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores[0].mensaje").value("La cantidad es obligatoria"))
+                .andExpect(jsonPath("$.errores[1].mensaje").value("El nombre es obligatorio"))
+                .andExpect(jsonPath("$.errores[2].mensaje").value("El precio es obligatorio"));
+    }
+
+    @Test
+    void handlePostRechazaLimitesDeTamanoYDecimales() throws Exception {
+        String producto = """
+                {"nombre": "%s", "precio": 10.999, "cantidad": 10001}
+                """.formatted("x".repeat(101));
+
+        mockMvc.perform(post("/api/v1/productos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(producto))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores[0].mensaje").value("La cantidad debe ser como máximo 10000"))
+                .andExpect(jsonPath("$.errores[1].mensaje").value("El nombre debe tener como máximo 100 caracteres"))
+                .andExpect(jsonPath("$.errores[2].mensaje").value(
+                        "El precio admite como máximo 10 dígitos enteros y 2 decimales"));
+    }
+
+    @Test
+    void handlePostIndicaElTipoEsperadoYElValorRecibido() throws Exception {
+        String producto = """
+                {"nombre": "Teclado", "precio": "abc", "cantidad": 3}
+                """;
+
+        mockMvc.perform(post("/api/v1/productos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(producto))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores[0].campo").value("precio"))
+                .andExpect(jsonPath("$.errores[0].valorRecibido").value("abc"))
+                .andExpect(jsonPath("$.errores[0].mensaje").value(
+                        "El campo 'precio' debe ser de tipo número decimal, pero se recibió 'abc'"));
+    }
+
+    @Test
+    void handlePostRechazaDecimalesEnCamposEnteros() throws Exception {
+        String producto = """
+                {"nombre": "Teclado", "precio": 10, "cantidad": 3.5}
+                """;
+
+        mockMvc.perform(post("/api/v1/productos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(producto))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores[0].campo").value("cantidad"))
+                .andExpect(jsonPath("$.errores[0].mensaje").value(
+                        "El campo 'cantidad' debe ser de tipo número entero, pero se recibió '3.5'"));
+    }
+
+    @Test
+    void handlePostValidaTambienElCuerpoEnXml() throws Exception {
+        String producto = """
+                <ProductoDto>
+                  <nombre>Mouse</nombre>
+                  <precio>-1</precio>
+                  <cantidad>10</cantidad>
+                </ProductoDto>
+                """;
+
+        mockMvc.perform(post("/api/v1/productos")
+                        .contentType(MediaType.APPLICATION_XML)
+                        .content(producto))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores[0].campo").value("precio"))
+                .andExpect(jsonPath("$.errores[0].mensaje").value("El precio debe ser mayor que 0"));
+    }
 }
