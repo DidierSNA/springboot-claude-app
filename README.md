@@ -23,7 +23,8 @@ src/main/java/dev/didier/course/claude/springboot/
 ├── service/           # Lógica de negocio
 ├── repository/        # Acceso a datos
 ├── entity/            # Entidades persistentes
-└── exception/         # Manejo global de excepciones
+├── exception/         # Manejo global de excepciones
+└── validation/        # Validaciones personalizadas (@NitValido)
 ```
 
 ## Ejecutar
@@ -86,7 +87,8 @@ Igual que `/api/v1/user`, pero la respuesta es un `InformacionDto` (record con `
     "nombre": "Didier",
     "apellido": "Niño",
     "email": "didier@example.com",
-    "telefono": "+57 300 123 4567",
+    "telefono": "3001234567",
+    "nit": "900123456-8",
     "activo": true,
     "fecha": "2026-12-19",
     "tiempo": "09:15:42.123456",
@@ -141,7 +143,8 @@ Así se ve su respuesta en XML (`Accept: application/xml`):
     <nombre>Didier</nombre>
     <apellido>Niño</apellido>
     <email>didier@example.com</email>
-    <telefono>+57 300 123 4567</telefono>
+    <telefono>3001234567</telefono>
+    <nit>900123456-8</nit>
     <activo>true</activo>
     <fecha>2026-12-19</fecha>
     <tiempo>09:15:42.123456</tiempo>
@@ -213,6 +216,43 @@ Si los datos no son válidos, responde **400 Bad Request** con el detalle de cad
 ```
 
 Si un campo trae un valor de otro tipo, el mensaje indica qué tipo se esperaba y qué se recibió, por ejemplo `"El campo 'precio' debe ser de tipo número decimal, pero se recibió 'abc'"`. Los decimales en campos enteros (`"cantidad": 3.5`) también se rechazan, gracias a `spring.jackson.deserialization.accept-float-as-int=false` en `application.properties`.
+
+### `POST /api/v1/usuarios`
+
+Recibe un usuario (`UserDto`) en el cuerpo, lo valida con `@Valid` y lo devuelve con **201 Created**, con `fecha` y `tiempo` del registro. Reglas:
+
+| Campo | Reglas |
+|---|---|
+| `nombre` | Obligatorio, entre 3 y 18 caracteres |
+| `apellido` | Obligatorio, entre 2 y 10 caracteres |
+| `email` | Obligatorio, con formato de email válido (validador `@Email`) |
+| `telefono` | Obligatorio, exactamente 10 dígitos (Colombia), sin espacios ni prefijo `+57` |
+| `nit` | Opcional. Si se envía, NIT de Colombia con formato `número-dígito` (con o sin puntos) y dígito de verificación correcto (validación personalizada `@NitValido`) |
+
+`id` y `activo` son opcionales; si falta `activo`, vale `false`.
+
+```bash
+curl -X POST http://localhost:8080/api/v1/usuarios \
+     -H "Content-Type: application/json" \
+     -d '{"nombre": "Didier", "apellido": "Niño", "email": "didier@example.com", "telefono": "3001234567", "nit": "800.197.268-4", "activo": true}'
+```
+
+Con datos inválidos responde **400** con un error por cada regla incumplida, en el formato descrito en [Manejo de errores](#manejo-de-errores).
+
+#### Validación personalizada del NIT
+
+El NIT (Número de Identificación Tributaria) lo asigna la DIAN y termina en un **dígito de verificación** que se calcula con el número base. La anotación `@NitValido` (paquete `validation`) y su validador `NitValidoValidator`:
+
+1. Quitan los puntos (`800.197.268-4` → `800197268-4`) y comprueban el formato: de 5 a 15 dígitos, un guion y un dígito.
+2. Multiplican cada dígito del número base, de derecha a izquierda, por los pesos 3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67 y 71, y suman los productos.
+3. Calculan el residuo de dividir la suma entre 11: si es 0 o 1, ese es el dígito; si no, el dígito es `11 - residuo`.
+
+Ejemplo con el NIT de la DIAN, `800197268`: la suma es 733, el residuo 7 y el dígito `11 - 7 = 4`. Si el dígito enviado no coincide, el mensaje lo indica:
+
+```json
+{ "campo": "nit", "valorRecibido": "800197268-5",
+  "mensaje": "El dígito de verificación del NIT no es correcto: para 800197268 debe ser 4, pero se recibió 5" }
+```
 
 ## Manejo de errores
 

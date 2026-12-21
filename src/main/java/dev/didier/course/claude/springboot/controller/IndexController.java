@@ -102,7 +102,7 @@ public class IndexController {
     @ResponseStatus(HttpStatus.OK)
     public InformacionDto userDto() {
         UserDto usuario = new UserDto(1L, "Didier", "Niño", "didier@example.com",
-                "+57 300 123 4567", true, LocalDate.now(), LocalTime.now());
+                "3001234567", "900123456-8", true, LocalDate.now(), LocalTime.now());
         return new InformacionDto("Información del usuario", usuario);
     }
 
@@ -135,7 +135,7 @@ public class IndexController {
             @RequestHeader(name = "name", required = false) String name,
             @RequestHeader(name = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         UserDto usuario = new UserDto(1L, "Didier", "Niño", "didier@example.com",
-                "+57 300 123 4567", true, LocalDate.now(), LocalTime.now());
+                "3001234567", "900123456-8", true, LocalDate.now(), LocalTime.now());
         CabecerasDto cabeceras = new CabecerasDto(name, authorization);
         InformacionDto respuesta = new InformacionDto("Información del usuario", usuario, cabeceras);
         return ResponseEntity.status(HttpStatus.OK)
@@ -182,5 +182,29 @@ public class IndexController {
             produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
     public ResponseEntity<ProductoDto> handlePost(@Valid @RequestBody ProductoDto producto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(producto);
+    }
+
+    /**
+     * Recibe un usuario en el cuerpo de la petición, lo valida y lo devuelve con la fecha y la
+     * hora del registro.
+     *
+     * <p>{@link Valid} comprueba las reglas de {@link UserDto}: nombre de 3 a 18 caracteres,
+     * apellido de 2 a 10, email con formato válido, teléfono de 10 dígitos y, si se envía, un
+     * NIT con dígito de verificación correcto ({@code @NitValido}). Si alguna falla,
+     * el método no se ejecuta y {@code GlobalExceptionHandler} responde
+     * {@code 400 Bad Request} con el detalle de cada error.
+     *
+     * @param usuario usuario recibido en JSON o XML
+     * @return respuesta HTTP 201 con el usuario recibido y {@code fecha} y {@code tiempo}
+     *         del registro
+     */
+    @PostMapping(path = "/usuarios",
+            consumes = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE},
+            produces = {MediaType.APPLICATION_JSON_VALUE, MediaType.APPLICATION_XML_VALUE})
+    public ResponseEntity<UserDto> handlePostUsuario(@Valid @RequestBody UserDto usuario) {
+        UserDto registrado = new UserDto(usuario.id(), usuario.nombre(), usuario.apellido(),
+                usuario.email(), usuario.telefono(), usuario.nit(), usuario.activo(),
+                LocalDate.now(), LocalTime.now());
+        return ResponseEntity.status(HttpStatus.CREATED).body(registrado);
     }
 }

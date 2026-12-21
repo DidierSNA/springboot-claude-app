@@ -30,6 +30,7 @@ Paquete raíz: `dev.didier.course.claude.springboot`. Arquitectura en capas; cad
 - `repository/` — acceso a datos
 - `entity/` — entidades persistentes
 - `exception/` — manejo global de excepciones (`GlobalExceptionHandler`, un `@RestControllerAdvice` que devuelve los errores en un formato común en español)
+- `validation/` — validaciones personalizadas de Bean Validation (anotación + `ConstraintValidator`), por ejemplo `@NitValido` para el NIT de Colombia
 
 `service`, `repository` y `entity` están vacíos por ahora; no hay base de datos configurada (no hay dependencia JPA en `pom.xml`).
 

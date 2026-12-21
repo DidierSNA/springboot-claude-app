@@ -1,5 +1,6 @@
 package dev.didier.course.claude.springboot.controller;
 
+import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.hamcrest.Matchers.nullValue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -79,7 +80,7 @@ class IndexControllerTests {
                 .andExpect(jsonPath("$.user.apellido").value("Niño"))
                 .andExpect(jsonPath("$.user.nombreCompleto").value("Didier Niño"))
                 .andExpect(jsonPath("$.user.email").value("didier@example.com"))
-                .andExpect(jsonPath("$.user.telefono").value("+57 300 123 4567"))
+                .andExpect(jsonPath("$.user.telefono").value("3001234567"))
                 .andExpect(jsonPath("$.user.activo").value(true))
                 .andExpect(jsonPath("$.user.fecha").value(matchesPattern("\\d{4}-\\d{2}-\\d{2}")))
                 .andExpect(jsonPath("$.user.tiempo").value(matchesPattern("\\d{2}:\\d{2}:\\d{2}.*")));
@@ -96,7 +97,7 @@ class IndexControllerTests {
                 .andExpect(jsonPath("$.user.apellido").value("Niño"))
                 .andExpect(jsonPath("$.user.nombreCompleto").value("Didier Niño"))
                 .andExpect(jsonPath("$.user.email").value("didier@example.com"))
-                .andExpect(jsonPath("$.user.telefono").value("+57 300 123 4567"))
+                .andExpect(jsonPath("$.user.telefono").value("3001234567"))
                 .andExpect(jsonPath("$.user.activo").value(true))
                 .andExpect(jsonPath("$.user.fecha").value(matchesPattern("\\d{4}-\\d{2}-\\d{2}")))
                 .andExpect(jsonPath("$.user.tiempo").value(matchesPattern("\\d{2}:\\d{2}:\\d{2}.*")));
@@ -412,5 +413,208 @@ class IndexControllerTests {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errores[0].campo").value("precio"))
                 .andExpect(jsonPath("$.errores[0].mensaje").value("El precio debe ser mayor que 0"));
+    }
+
+    @Test
+    void handlePostUsuarioDevuelveElUsuarioRegistrado() throws Exception {
+        String usuario = """
+                {"id": 7, "nombre": "Didier", "apellido": "Niño", "email": "didier@example.com",
+                 "telefono": "3001234567", "activo": true}
+                """;
+
+        mockMvc.perform(post("/api/v1/usuarios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuario))
+                .andExpect(status().isCreated())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath("$.id").value(7))
+                .andExpect(jsonPath("$.nombre").value("Didier"))
+                .andExpect(jsonPath("$.apellido").value("Niño"))
+                .andExpect(jsonPath("$.nombreCompleto").value("Didier Niño"))
+                .andExpect(jsonPath("$.email").value("didier@example.com"))
+                .andExpect(jsonPath("$.telefono").value("3001234567"))
+                .andExpect(jsonPath("$.activo").value(true))
+                .andExpect(jsonPath("$.fecha").value(matchesPattern("\\d{4}-\\d{2}-\\d{2}")))
+                .andExpect(jsonPath("$.tiempo").value(matchesPattern("\\d{2}:\\d{2}:\\d{2}.*")));
+    }
+
+    @Test
+    void handlePostUsuarioAceptaLosLimitesDeLongitud() throws Exception {
+        String usuario = """
+                {"nombre": "Ana", "apellido": "Ro", "email": "ana@correo.com.co",
+                 "telefono": "6011234567"}
+                """;
+
+        mockMvc.perform(post("/api/v1/usuarios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuario))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nombreCompleto").value("Ana Ro"))
+                .andExpect(jsonPath("$.activo").value(false));
+    }
+
+    @Test
+    void handlePostUsuarioRechazaDatosQueNoCumplenLasValidaciones() throws Exception {
+        String usuario = """
+                {"nombre": "Al", "apellido": "Rodríguezzz", "email": "didier.example.com",
+                 "telefono": "300 123 45"}
+                """;
+
+        mockMvc.perform(post("/api/v1/usuarios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuario))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.error").value("Los datos enviados no son válidos"))
+                .andExpect(jsonPath("$.ruta").value("/api/v1/usuarios"))
+                .andExpect(jsonPath("$.errores.length()").value(4))
+                .andExpect(jsonPath("$.errores[0].campo").value("apellido"))
+                .andExpect(jsonPath("$.errores[0].valorRecibido").value("Rodríguezzz"))
+                .andExpect(jsonPath("$.errores[0].mensaje").value("El apellido debe tener entre 2 y 10 caracteres"))
+                .andExpect(jsonPath("$.errores[1].campo").value("email"))
+                .andExpect(jsonPath("$.errores[1].valorRecibido").value("didier.example.com"))
+                .andExpect(jsonPath("$.errores[1].mensaje").value("El email no tiene un formato válido"))
+                .andExpect(jsonPath("$.errores[2].campo").value("nombre"))
+                .andExpect(jsonPath("$.errores[2].valorRecibido").value("Al"))
+                .andExpect(jsonPath("$.errores[2].mensaje").value("El nombre debe tener entre 3 y 18 caracteres"))
+                .andExpect(jsonPath("$.errores[3].campo").value("telefono"))
+                .andExpect(jsonPath("$.errores[3].valorRecibido").value("300 123 45"))
+                .andExpect(jsonPath("$.errores[3].mensaje").value(
+                        "El teléfono debe tener exactamente 10 dígitos numéricos"));
+    }
+
+    @Test
+    void handlePostUsuarioRechazaNombreDemasiadoLargo() throws Exception {
+        String usuario = """
+                {"nombre": "%s", "apellido": "Niño", "email": "didier@example.com",
+                 "telefono": "3001234567"}
+                """.formatted("x".repeat(19));
+
+        mockMvc.perform(post("/api/v1/usuarios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuario))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.length()").value(1))
+                .andExpect(jsonPath("$.errores[0].mensaje").value("El nombre debe tener entre 3 y 18 caracteres"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"300123456", "30012345678", "300-123-456", "+573001234567", "abcdefghij"})
+    void handlePostUsuarioRechazaTelefonosQueNoTienen10Digitos(String telefono) throws Exception {
+        String usuario = """
+                {"nombre": "Didier", "apellido": "Niño", "email": "didier@example.com",
+                 "telefono": "%s"}
+                """.formatted(telefono);
+
+        mockMvc.perform(post("/api/v1/usuarios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuario))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores[0].campo").value("telefono"))
+                .andExpect(jsonPath("$.errores[0].valorRecibido").value(telefono));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"didier", "didier@", "@example.com", "didier@@example.com", "didier @example.com"})
+    void handlePostUsuarioRechazaEmailsMalFormados(String email) throws Exception {
+        String usuario = """
+                {"nombre": "Didier", "apellido": "Niño", "email": "%s", "telefono": "3001234567"}
+                """.formatted(email);
+
+        mockMvc.perform(post("/api/v1/usuarios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuario))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores[0].campo").value("email"))
+                .andExpect(jsonPath("$.errores[0].mensaje").value("El email no tiene un formato válido"));
+    }
+
+    @Test
+    void handlePostUsuarioRechazaCamposFaltantes() throws Exception {
+        mockMvc.perform(post("/api/v1/usuarios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores[?(@.campo == 'nombre')].mensaje", hasItem("El nombre es obligatorio")))
+                .andExpect(jsonPath("$.errores[?(@.campo == 'apellido')].mensaje", hasItem("El apellido es obligatorio")))
+                .andExpect(jsonPath("$.errores[?(@.campo == 'email')].mensaje", hasItem("El email es obligatorio")))
+                .andExpect(jsonPath("$.errores[?(@.campo == 'telefono')].mensaje", hasItem("El teléfono es obligatorio")));
+    }
+
+    @Test
+    void userDtoDeLosGetNoSeValida() throws Exception {
+        mockMvc.perform(get("/api/v1/user-dto"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.telefono").value("3001234567"));
+    }
+
+    @Test
+    void handlePostUsuarioAceptaUnNitValido() throws Exception {
+        String usuario = """
+                {"nombre": "Didier", "apellido": "Niño", "email": "didier@example.com",
+                 "telefono": "3001234567", "nit": "800.197.268-4"}
+                """;
+
+        mockMvc.perform(post("/api/v1/usuarios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuario))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nit").value("800.197.268-4"));
+    }
+
+    @Test
+    void handlePostUsuarioRechazaNitConDigitoDeVerificacionIncorrecto() throws Exception {
+        String usuario = """
+                {"nombre": "Didier", "apellido": "Niño", "email": "didier@example.com",
+                 "telefono": "3001234567", "nit": "800197268-5"}
+                """;
+
+        mockMvc.perform(post("/api/v1/usuarios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuario))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores.length()").value(1))
+                .andExpect(jsonPath("$.errores[0].campo").value("nit"))
+                .andExpect(jsonPath("$.errores[0].valorRecibido").value("800197268-5"))
+                .andExpect(jsonPath("$.errores[0].mensaje").value(
+                        "El dígito de verificación del NIT no es correcto: para 800197268 debe ser 4, "
+                                + "pero se recibió 5"));
+    }
+
+    @Test
+    void handlePostUsuarioRechazaNitMalFormado() throws Exception {
+        String usuario = """
+                {"nombre": "Didier", "apellido": "Niño", "email": "didier@example.com",
+                 "telefono": "3001234567", "nit": "800197268"}
+                """;
+
+        mockMvc.perform(post("/api/v1/usuarios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuario))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errores[0].campo").value("nit"))
+                .andExpect(jsonPath("$.errores[0].mensaje").value(
+                        "El NIT debe tener el formato número-dígito de verificación, "
+                                + "por ejemplo 800197268-4 o 800.197.268-4"));
+    }
+
+    @Test
+    void handlePostUsuarioSinNitEsValido() throws Exception {
+        String usuario = """
+                {"nombre": "Didier", "apellido": "Niño", "email": "didier@example.com",
+                 "telefono": "3001234567"}
+                """;
+
+        mockMvc.perform(post("/api/v1/usuarios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuario))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nit").value(nullValue()));
+    }
+
+    @Test
+    void userDtoIncluyeElNitDeEjemplo() throws Exception {
+        mockMvc.perform(get("/api/v1/user-dto"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.user.nit").value("900123456-8"));
     }
 }
